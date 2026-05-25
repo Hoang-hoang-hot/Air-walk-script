@@ -1,0 +1,264 @@
+--// AIR WALK HUB
+--// by ChatGPT cho ông dr :))
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+
+--========================
+-- VARIABLES
+--========================
+
+local savedY = nil
+local airWalk = false
+
+--========================
+-- GUI
+--========================
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "AirWalkHub"
+gui.Parent = player:WaitForChild("PlayerGui")
+gui.ResetOnSpawn = false
+
+-- MAIN
+local main = Instance.new("Frame")
+main.Parent = gui
+main.Size = UDim2.new(0,250,0,150)
+main.Position = UDim2.new(0.5,-125,0.5,-75)
+main.BackgroundColor3 = Color3.fromRGB(30,30,30)
+main.BackgroundTransparency = 0.35
+main.BorderSizePixel = 2
+main.BorderColor3 = Color3.new(0,0,0)
+main.Visible = false
+
+Instance.new("UICorner",main).CornerRadius = UDim.new(0,14)
+
+-- TITLE
+local title = Instance.new("TextLabel")
+title.Parent = main
+title.Size = UDim2.new(1,0,0,40)
+title.BackgroundTransparency = 1
+title.Text = "Air Walk"
+title.Font = Enum.Font.GothamBold
+title.TextSize = 17
+title.TextColor3 = Color3.new(1,1,1)
+
+--========================
+-- OPEN BUTTON
+--========================
+
+local openBtn = Instance.new("TextButton")
+openBtn.Parent = gui
+openBtn.Size = UDim2.new(0,42,0,42)
+openBtn.Position = UDim2.new(0.5,-21,0.3,0)
+openBtn.BackgroundColor3 = Color3.fromRGB(30,30,30)
+openBtn.BackgroundTransparency = 0.35
+openBtn.BorderSizePixel = 2
+openBtn.BorderColor3 = Color3.new(0,0,0)
+openBtn.Text = ">"
+openBtn.Font = Enum.Font.GothamBold
+openBtn.TextSize = 22
+openBtn.TextColor3 = Color3.new(1,1,1)
+
+Instance.new("UICorner",openBtn).CornerRadius = UDim.new(1,0)
+
+local opened = false
+
+--========================
+-- DRAG BUTTON
+--========================
+
+local dragging = false
+local dragInput
+local dragStart
+local startPos
+local moved = false
+
+local function updateDrag(input)
+
+	local delta = input.Position - dragStart
+
+	if math.abs(delta.X) > 5 or math.abs(delta.Y) > 5 then
+		moved = true
+	end
+
+	openBtn.Position = UDim2.new(
+		startPos.X.Scale,
+		startPos.X.Offset + delta.X,
+		startPos.Y.Scale,
+		startPos.Y.Offset + delta.Y
+	)
+end
+
+openBtn.InputBegan:Connect(function(input)
+
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+	or input.UserInputType == Enum.UserInputType.Touch then
+
+		dragging = true
+		moved = false
+		dragStart = input.Position
+		startPos = openBtn.Position
+
+		input.Changed:Connect(function()
+
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+
+				task.delay(0.1,function()
+					moved = false
+				end)
+			end
+		end)
+	end
+end)
+
+openBtn.InputChanged:Connect(function(input)
+
+	if input.UserInputType == Enum.UserInputType.MouseMovement
+	or input.UserInputType == Enum.UserInputType.Touch then
+		dragInput = input
+	end
+end)
+
+UIS.InputChanged:Connect(function(input)
+
+	if input == dragInput and dragging then
+		updateDrag(input)
+	end
+end)
+
+--========================
+-- OPEN/CLOSE
+--========================
+
+openBtn.MouseButton1Click:Connect(function()
+
+	if moved then return end
+
+	opened = not opened
+
+	if opened then
+		main.Visible = true
+		openBtn.Text = "v"
+	else
+		main.Visible = false
+		openBtn.Text = ">"
+	end
+end)
+
+--========================
+-- SAVE POSITION BUTTON
+--========================
+
+local saveBtn = Instance.new("TextButton")
+saveBtn.Parent = main
+saveBtn.Position = UDim2.new(0,15,0,50)
+saveBtn.Size = UDim2.new(0,220,0,36)
+saveBtn.BackgroundColor3 = Color3.fromRGB(50,50,50)
+saveBtn.BackgroundTransparency = 0.25
+saveBtn.BorderSizePixel = 2
+saveBtn.BorderColor3 = Color3.new(0,0,0)
+
+saveBtn.Text = "Lưu toạ độ"
+saveBtn.Font = Enum.Font.GothamBold
+saveBtn.TextSize = 14
+saveBtn.TextColor3 = Color3.new(1,1,1)
+
+Instance.new("UICorner",saveBtn).CornerRadius = UDim.new(0,12)
+
+saveBtn.MouseButton1Click:Connect(function()
+
+	local char = player.Character
+	if not char then return end
+
+	local hrp = char:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+
+	savedY = hrp.Position.Y
+
+	saveBtn.Text = "Đã lưu: "..math.floor(savedY)
+
+	task.delay(1.5,function()
+
+		if saveBtn then
+			saveBtn.Text = "Lưu toạ độ"
+		end
+	end)
+end)
+
+--========================
+-- AIR WALK BUTTON
+--========================
+
+local walkBtn = Instance.new("TextButton")
+walkBtn.Parent = main
+walkBtn.Position = UDim2.new(0,15,0,95)
+walkBtn.Size = UDim2.new(0,220,0,36)
+walkBtn.BackgroundColor3 = Color3.fromRGB(170,0,0)
+walkBtn.BackgroundTransparency = 0.2
+walkBtn.BorderSizePixel = 2
+walkBtn.BorderColor3 = Color3.new(0,0,0)
+
+walkBtn.Text = "Đi bộ: Tắt"
+walkBtn.Font = Enum.Font.GothamBold
+walkBtn.TextSize = 14
+walkBtn.TextColor3 = Color3.new(1,1,1)
+
+Instance.new("UICorner",walkBtn).CornerRadius = UDim.new(0,12)
+
+walkBtn.MouseButton1Click:Connect(function()
+
+	airWalk = not airWalk
+
+	if airWalk then
+
+		walkBtn.Text = "Đi bộ: Bật"
+		walkBtn.BackgroundColor3 = Color3.fromRGB(0,170,0)
+
+	else
+
+		walkBtn.Text = "Đi bộ: Tắt"
+		walkBtn.BackgroundColor3 = Color3.fromRGB(170,0,0)
+	end
+end)
+
+--========================
+-- AIR WALK SYSTEM
+--========================
+
+local airPart = Instance.new("Part")
+airPart.Name = "AirWalkPart"
+airPart.Anchored = true
+airPart.Transparency = 1
+airPart.Size = Vector3.new(8,1,8)
+airPart.CanCollide = false
+airPart.Parent = workspace
+
+RunService.RenderStepped:Connect(function()
+
+	if not airWalk then
+		airPart.CanCollide = false
+		return
+	end
+
+	if not savedY then return end
+
+	local char = player.Character
+	if not char then return end
+
+	local hrp = char:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+
+	-- mặt đất vô hình dưới chân
+	airPart.CanCollide = true
+
+	airPart.Position = Vector3.new(
+		hrp.Position.X,
+		savedY - 3.5,
+		hrp.Position.Z
+	)
+end)
